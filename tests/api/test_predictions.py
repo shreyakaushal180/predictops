@@ -1,6 +1,8 @@
-
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from predictops.db.models import SensorReadingRecord
+from predictops.db.session import get_session_factory
 from predictops.main import app
 
 client = TestClient(app)
@@ -52,3 +54,31 @@ def test_prediction_rejects_missing_sensor_field():
     )
 
     assert response.status_code == 422
+
+
+def test_prediction_is_saved_to_database():
+    response = client.post(
+        "/api/v1/predictions/failure",
+        json=VALID_SENSOR_DATA,
+    )
+
+    assert response.status_code == 200
+
+    SessionLocal = get_session_factory()
+
+    with SessionLocal() as session:
+        record = session.scalar(
+            select(SensorReadingRecord)
+            .order_by(SensorReadingRecord.id.desc())
+            .limit(1)
+        )
+
+        assert record is not None
+        assert record.machine_type == "L"
+        assert record.air_temperature == 300.0
+        assert record.failure_prediction == response.json()[
+            "failure_detected"
+        ]
+        assert record.failure_probability == response.json()[
+            "failure_probability"
+        ]
