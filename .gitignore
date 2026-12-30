@@ -9,3 +9,7 @@ __pycache__/
 *.log
 mlruns/
 mlartifacts/
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+ml/data/*.zip

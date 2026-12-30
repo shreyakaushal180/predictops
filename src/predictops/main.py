@@ -1,6 +1,8 @@
+
 from fastapi import FastAPI
 
 from predictops.api.routes.health import router as health_router
+from predictops.api.routes.predictions import router as predictions_router
 from predictops.core.config import get_settings
 from predictops.core.logging import get_logger, setup_logging
 
@@ -21,6 +23,10 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health_router)
+    app.include_router(
+        predictions_router,
+        prefix=settings.api_prefix,
+    )
 
     logger.info(
         "Starting %s in %s environment",
