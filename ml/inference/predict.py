@@ -1,6 +1,6 @@
-
 import os
 from functools import lru_cache
+from pathlib import Path
 
 import mlflow
 import mlflow.sklearn
@@ -13,6 +13,7 @@ mlflow.set_tracking_uri(
 )
 
 MODEL_URI = "models:/predictops-failure-classifier/1"
+MODEL_PATH = os.getenv("PREDICTOPS_MODEL_PATH")
 
 FEATURE_COLUMNS = [
     "Air temperature [K]",
@@ -26,7 +27,15 @@ FEATURE_COLUMNS = [
 
 @lru_cache(maxsize=1)
 def load_model():
-    """Load and cache the registered sklearn model."""
+    """Load and cache the configured sklearn model."""
+    if MODEL_PATH:
+        path = Path(MODEL_PATH)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Configured model path does not exist: {path}"
+            )
+        return mlflow.sklearn.load_model(str(path))
+
     return mlflow.sklearn.load_model(MODEL_URI)
 
 

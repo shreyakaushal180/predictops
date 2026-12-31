@@ -18,6 +18,7 @@ RUN pip install --upgrade pip \
 
 # Include MLflow model artifacts at their recorded path.
 COPY mlruns/ /C:/Users/LENOVO/predictops/mlruns/
+COPY mlflow.db /app/mlflow.db
 
 # Runtime directories and scripts.
 COPY scripts/ ./scripts/
