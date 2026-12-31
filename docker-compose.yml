@@ -60,6 +60,84 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
 
+  api:
+    build: .
+    image: predictops:latest
+    container_name: predictops-api
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MLFLOW_TRACKING_URI: sqlite:////app/mlflow.db
+    volumes:
+      - type: bind
+        source: ./mlflow.db
+        target: /app/mlflow.db
+        read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    image: predictops:latest
+    container_name: predictops-worker
+    restart: unless-stopped
+    command: ["python", "scripts/run_worker.py"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_SENSOR_TOPIC: ${KAFKA_SENSOR_TOPIC:-sensor-readings}
+      KAFKA_CONSUMER_GROUP: ${KAFKA_CONSUMER_GROUP:-predictops-consumer-group}
+      MLFLOW_TRACKING_URI: sqlite:////app/mlflow.db
+    volumes:
+      - type: bind
+        source: ./mlflow.db
+        target: /app/mlflow.db
+        read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+
+  nginx:
+    image: nginx:alpine
+    container_name: predictops-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:

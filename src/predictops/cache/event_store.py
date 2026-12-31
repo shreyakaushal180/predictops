@@ -5,7 +5,6 @@ from uuid import UUID
 from predictops.cache.redis_client import get_redis_client
 from predictops.schemas.events import SensorReadingEvent
 
-
 PROCESSED_EVENT_TTL = 86400
 LATEST_READING_TTL = 3600
 

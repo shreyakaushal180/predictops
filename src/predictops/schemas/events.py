@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
@@ -13,6 +13,6 @@ class SensorReadingEvent(BaseModel):
     event_version: Literal["1.0"] = "1.0"
     machine_id: str = Field(min_length=1, max_length=64)
     timestamp: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )
     sensor_reading: SensorReading

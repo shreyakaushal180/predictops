@@ -1,0 +1,16 @@
+
+.venv/
+.git/
+.github/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.env.*
+!.env.example
+mlflow.db
+logs/
+.coverage
+htmlcov/

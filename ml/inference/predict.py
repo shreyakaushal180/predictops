@@ -1,10 +1,16 @@
 
+import os
 from functools import lru_cache
 
+import mlflow
 import mlflow.sklearn
 import pandas as pd
 
 from predictops.schemas.sensor import SensorReading
+
+mlflow.set_tracking_uri(
+    os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
+)
 
 MODEL_URI = "models:/predictops-failure-classifier/1"
 
@@ -40,5 +46,3 @@ def predict_failure(sensor_reading: SensorReading) -> dict:
         "failure_detected": prediction == 1,
         "failure_probability": round(probability, 4),
     }
-
-
