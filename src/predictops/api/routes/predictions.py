@@ -4,6 +4,10 @@ from sqlalchemy.orm import Session
 
 from ml.inference.predict import predict_failure
 from predictops.core.logging import get_logger
+from predictops.core.metrics import (
+    FAILURE_PROBABILITY,
+    PREDICTIONS_TOTAL,
+)
 from predictops.db.models import SensorReadingRecord
 from predictops.db.session import get_session_factory
 from predictops.schemas.sensor import SensorReading
@@ -41,6 +45,18 @@ def predict_machine_failure(
         db.add(record)
         db.commit()
         db.refresh(record)
+
+        prediction_label = (
+            "failure" if result["failure_detected"] else "normal"
+        )
+
+        PREDICTIONS_TOTAL.labels(
+            prediction=prediction_label
+        ).inc()
+
+        FAILURE_PROBABILITY.observe(
+            result["failure_probability"]
+        )
 
         logger.info(
             "Prediction completed and saved. Record ID: %s",

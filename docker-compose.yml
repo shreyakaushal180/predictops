@@ -125,6 +125,8 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
+    expose:
+      - "8001"
 
   nginx:
     image: nginx:alpine
@@ -137,8 +139,25 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: predictops-prometheus
+    restart: unless-stopped
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    depends_on:
+      - api
+      - worker
 
 volumes:
   postgres_data:
   redis_data:
   kafka_data:
+  prometheus_data:

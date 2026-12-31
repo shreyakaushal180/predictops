@@ -1,9 +1,18 @@
+import time
 
+from prometheus_client import start_http_server
 from sqlalchemy import select
 
 from ml.inference.predict import predict_failure
 from predictops.cache.event_store import RedisEventStore
 from predictops.core.logging import get_logger
+from predictops.core.metrics import (
+    EVENT_PROCESSING_DURATION,
+    EVENTS_PROCESSED_TOTAL,
+    FAILURE_PROBABILITY,
+    KAFKA_CONSUMER_RUNNING,
+    PREDICTIONS_TOTAL,
+)
 from predictops.db.models import SensorReadingRecord
 from predictops.db.session import get_session_factory
 from predictops.messaging.kafka_consumer import (
@@ -21,6 +30,21 @@ class SensorEventProcessor:
         self.session_factory = get_session_factory()
 
     def process(self, message: ConsumedSensorEvent) -> None:
+        start_time = time.perf_counter()
+
+        try:
+            self._process_event(message)
+        except Exception:
+            EVENTS_PROCESSED_TOTAL.labels(status="failed").inc()
+            raise
+        else:
+            EVENTS_PROCESSED_TOTAL.labels(status="success").inc()
+        finally:
+            EVENT_PROCESSING_DURATION.observe(
+                time.perf_counter() - start_time
+            )
+
+    def _process_event(self, message: ConsumedSensorEvent) -> None:
         event = message.event
         event_id = event.event_id
 
@@ -62,6 +86,18 @@ class SensorEventProcessor:
                 session.add(record)
                 session.commit()
 
+                prediction_label = (
+                    "failure" if result["failure_detected"] else "normal"
+                )
+
+                PREDICTIONS_TOTAL.labels(
+                    prediction=prediction_label
+                ).inc()
+
+                FAILURE_PROBABILITY.observe(
+                    result["failure_probability"]
+                )
+
                 logger.info(
                     "Prediction persisted | event_id=%s | record_id=%s "
                     "| failure=%s | probability=%.4f",
@@ -93,17 +129,25 @@ class SensorEventProcessor:
     def run_forever(self) -> None:
         logger.info("Sensor event processor started")
 
-        while True:
-            message = self.consumer.consume_one(timeout_ms=10000)
+        start_http_server(8001, addr="0.0.0.0")
+        KAFKA_CONSUMER_RUNNING.set(1)
 
-            if message is None:
-                continue
+        try:
+            while True:
+                message = self.consumer.consume_one(timeout_ms=10000)
 
-            # Let failures terminate the worker.
-            # An uncommitted event can then be redelivered on restart.
-            self.process(message)
+                if message is None:
+                    continue
+
+                # Let failures terminate the worker.
+                # An uncommitted event can then be redelivered on restart.
+                self.process(message)
+        finally:
+            KAFKA_CONSUMER_RUNNING.set(0)
 
     def close(self) -> None:
         self.consumer.close()
         self.event_store.client.close()
+        KAFKA_CONSUMER_RUNNING.set(0)
         logger.info("Sensor event processor stopped")
+
