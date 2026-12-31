@@ -1,27 +1,35 @@
+from typing import Annotated, Literal
 
-from typing import Literal
-
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SensorReading(BaseModel):
-    air_temperature: float = Field(
-        gt=0, alias="Air temperature [K]"
-    )
-    process_temperature: float = Field(
-        gt=0, alias="Process temperature [K]"
-    )
-    rotational_speed: float = Field(
-        gt=0, alias="Rotational speed [rpm]"
-    )
-    torque: float = Field(
-        ge=0, alias="Torque [Nm]"
-    )
-    tool_wear: float = Field(
-        ge=0, alias="Tool wear [min]"
-    )
-    machine_type: Literal["L", "M", "H"] = Field(alias="Type")
+    air_temperature: Annotated[
+        float, Field(gt=0, alias="Air temperature [K]")
+    ]
 
-    model_config = {
-        "populate_by_name": True,
-    }
+    process_temperature: Annotated[
+        float, Field(gt=0, alias="Process temperature [K]")
+    ]
+
+    rotational_speed: Annotated[
+        float, Field(gt=0, alias="Rotational speed [rpm]")
+    ]
+
+    torque: Annotated[
+        float, Field(ge=0, alias="Torque [Nm]")
+    ]
+
+    tool_wear: Annotated[
+        float, Field(ge=0, alias="Tool wear [min]")
+    ]
+
+    machine_type: Annotated[
+        Literal["L", "M", "H"], Field(alias="Type")
+    ]
+
+    model_config = ConfigDict(
+        populate_by_name=True,
+        validate_by_name=True,
+        validate_by_alias=True,
+    )

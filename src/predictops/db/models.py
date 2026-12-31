@@ -1,7 +1,8 @@
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, Float, Integer, String, func
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from predictops.db.base import Base
@@ -14,6 +15,12 @@ class SensorReadingRecord(Base):
         Integer,
         primary_key=True,
         index=True,
+    )
+
+    event_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=True,
+        unique=True,
     )
 
     air_temperature: Mapped[float] = mapped_column(Float, nullable=False)
