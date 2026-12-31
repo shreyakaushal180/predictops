@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: PredictOps
+    orgId: 1
+    folder: PredictOps
+    type: file
+    disableDeletion: true
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

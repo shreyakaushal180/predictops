@@ -1,0 +1,129 @@
+
+{
+  "uid": "predictops-overview",
+  "title": "PredictOps - System Overview",
+  "tags": ["predictops", "mlops", "monitoring"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "API Requests per Second",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [
+        {
+          "expr": "sum(rate(predictops_api_requests_total[5m]))",
+          "legendFormat": "Requests/sec",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "API Request Latency (p95)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(predictops_api_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 latency",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Predictions by Class",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "targets": [
+        {
+          "expr": "sum by (prediction) (predictops_predictions_total)",
+          "legendFormat": "{{prediction}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Failure Probability Distribution",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(predictops_failure_probability_bucket[5m]))",
+          "legendFormat": "p95 probability",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Kafka Events Processed",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(predictops_events_processed_total[5m]))",
+          "legendFormat": "{{status}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Kafka Event Processing Duration (p95)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(predictops_event_processing_duration_seconds_bucket[5m]))",
+          "legendFormat": "p95 duration",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Kafka Consumer Status",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 24},
+      "targets": [
+        {
+          "expr": "predictops_kafka_consumer_running",
+          "legendFormat": "Consumer running",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "STOPPED", "color": "red"},
+                "1": {"text": "RUNNING", "color": "green"}
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Total Predictions",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 24},
+      "targets": [
+        {
+          "expr": "sum(predictops_predictions_total)",
+          "legendFormat": "Predictions",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}
