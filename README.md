@@ -17,8 +17,6 @@
 > [!WARNING]
 > PredictOps is a development/reference platform built around the AI4I 2020 benchmark dataset. It is not a production safety system and should not be used as evidence that a model generalizes to real industrial machines.
 
-<img src="assets/demo.svg" alt="Example prediction" width="100%">
-
 ## In plain words
 
 Machines report readings such as temperature, speed, torque and tool wear. PredictOps estimates whether a machine is likely to fail, saves the answer, and shows it on a dashboard.
@@ -53,8 +51,6 @@ PredictOps supports two prediction paths:
    - The Kafka offset is committed only after persistence and Redis updates succeed.
 
 The React dashboard calls the API for health, aggregate statistics, prediction history, and direct predictions.
-
-<img src="assets/divider.svg" alt="" width="100%">
 
 ## Architecture
 
