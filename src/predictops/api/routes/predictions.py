@@ -1,5 +1,5 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from ml.inference.predict import predict_failure
@@ -72,3 +72,75 @@ def predict_machine_failure(
             status_code=500,
             detail="Prediction service encountered an error.",
         )
+
+
+@router.get("/history")
+def prediction_history(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> dict:
+    records = db.scalars(
+        select(SensorReadingRecord)
+        .order_by(desc(SensorReadingRecord.created_at))
+        .offset(offset)
+        .limit(limit)
+    ).all()
+
+    total = db.scalar(
+        select(func.count()).select_from(SensorReadingRecord)
+    )
+
+    return {
+        "total": total or 0,
+        "limit": limit,
+        "offset": offset,
+        "items": [
+            {
+                "id": record.id,
+                "air_temperature": record.air_temperature,
+                "process_temperature": record.process_temperature,
+                "rotational_speed": record.rotational_speed,
+                "torque": record.torque,
+                "tool_wear": record.tool_wear,
+                "machine_type": record.machine_type,
+                "failure_prediction": record.failure_prediction,
+                "failure_probability": record.failure_probability,
+                "created_at": record.created_at,
+            }
+            for record in records
+        ],
+    }
+
+
+@router.get("/stats")
+def prediction_stats(
+    db: Session = Depends(get_db),
+) -> dict:
+    total = db.scalar(
+        select(func.count()).select_from(SensorReadingRecord)
+    ) or 0
+
+    failures = db.scalar(
+        select(func.count())
+        .select_from(SensorReadingRecord)
+        .where(SensorReadingRecord.failure_prediction.is_(True))
+    ) or 0
+
+    average_probability = db.scalar(
+        select(func.avg(SensorReadingRecord.failure_probability))
+    )
+
+    normal = total - failures
+
+    return {
+        "total_predictions": total,
+        "failures": failures,
+        "normal_predictions": normal,
+        "failure_rate": failures / total if total else 0.0,
+        "average_failure_probability": (
+            float(average_probability)
+            if average_probability is not None
+            else 0.0
+        ),
+    }

@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import mlflow
@@ -21,8 +22,12 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = PROJECT_ROOT / "ml" / "data" / "ai4i2020.csv"
 
-mlflow.set_tracking_uri(
+DEFAULT_TRACKING_URI = (
     f"sqlite:///{(PROJECT_ROOT / 'mlflow.db').as_posix()}"
+)
+
+mlflow.set_tracking_uri(
+    os.getenv("MLFLOW_TRACKING_URI", DEFAULT_TRACKING_URI)
 )
 
 mlflow.set_experiment("predictops-baseline-classification")
@@ -41,6 +46,10 @@ CATEGORICAL_FEATURES = ["Type"]
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 RANDOM_STATE = 42
+
+MIN_TEST_PR_AUC = float(os.getenv("MIN_TEST_PR_AUC", "0.70"))
+REGISTERED_MODEL_NAME = "predictops-failure-classifier"
+
 
 
 def load_data():
@@ -189,11 +198,42 @@ def main():
             for key, value in test_metrics.items()
         })
 
-        mlflow.sklearn.log_model(
-         sk_model=best_model,
-         name="model",
-         input_example=X_train.head(5),
-         skops_trusted_types=["sklearn.tree._tree.Tree"],
+        model_info = mlflow.sklearn.log_model(
+            sk_model=best_model,
+            name="model",
+            input_example=X_train.head(5),
+            skops_trusted_types=["sklearn.tree._tree.Tree"],
+        )
+
+    if test_metrics["pr_auc"] >= MIN_TEST_PR_AUC:
+        registered_version = mlflow.register_model(
+            model_uri=model_info.model_uri,
+            name=REGISTERED_MODEL_NAME,
+        )
+
+        client = mlflow.MlflowClient()
+        client.set_model_version_tag(
+            name=REGISTERED_MODEL_NAME,
+            version=registered_version.version,
+            key="stage",
+            value="candidate",
+        )
+        client.set_model_version_tag(
+            name=REGISTERED_MODEL_NAME,
+            version=registered_version.version,
+            key="test_pr_auc",
+            value=str(test_metrics["pr_auc"]),
+        )
+
+        print(
+            f"Registered candidate model version: "
+            f"{registered_version.version}"
+        )
+    else:
+        print(
+            f"Quality gate failed: test PR-AUC "
+            f"{test_metrics['pr_auc']:.4f} is below "
+            f"{MIN_TEST_PR_AUC:.4f}. Model not registered."
         )
 
     print("\nTest metrics:")

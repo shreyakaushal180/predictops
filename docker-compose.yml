@@ -170,7 +170,39 @@ services:
     depends_on:
       - prometheus
 
+
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    image: predictops-airflow:latest
+    container_name: predictops-airflow
+    restart: unless-stopped
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW_HOME: /opt/airflow-data
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      MLFLOW_TRACKING_URI: sqlite:////opt/airflow-data/mlflow.db
+      MIN_TEST_PR_AUC: "0.70"
+    volumes:
+      - airflow_data:/opt/airflow-data
+      - type: bind
+        source: ./dags
+        target: /opt/airflow-data/dags
+        read_only: true
+      - type: bind
+        source: ./mlflow.db
+        target: /opt/airflow-data/mlflow.db
+      - type: bind
+        source: ./mlruns
+        target: /opt/airflow-data/mlruns
+
+
 volumes:
+  airflow_data:
   postgres_data:
   redis_data:
   kafka_data:
