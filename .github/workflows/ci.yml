@@ -14,6 +14,29 @@ jobs:
   validate:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: predictops
+          POSTGRES_USER: predictops_user
+          POSTGRES_PASSWORD: ci-test-password
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U predictops_user -d predictops"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      POSTGRES_DB: predictops
+      POSTGRES_USER: predictops_user
+      POSTGRES_PASSWORD: ci-test-password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5433"
+      PREDICTOPS_MODEL_PATH: mlruns/ci-model
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,6 +54,12 @@ jobs:
 
       - name: Run Ruff
         run: ruff check .
+
+      - name: Create temporary CI model
+        run: python scripts/create_ci_model.py
+
+      - name: Initialize database
+        run: python scripts/init_db.py
 
       - name: Run tests
         run: python -m pytest -q
