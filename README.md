@@ -131,8 +131,6 @@ Some directories in the repository are intentionally project scaffolding (`infra
 
 </details>
 
-<img src="assets/divider.svg" alt="" width="100%">
-
 ## Machine learning
 
 ### Dataset
