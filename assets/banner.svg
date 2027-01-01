@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 200" role="img" aria-label="PredictOps: predictive maintenance and MLOps platform">
+<style>text{font-family:Segoe UI,Helvetica,Arial,sans-serif;fill:#e6edf3}.s{font-size:13px;fill:#9fb0c3}
+.f{fill:none;stroke:#3ddbd9;stroke-width:2.5;stroke-dasharray:7 7;animation:m .9s linear infinite}
+@keyframes m{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.f,.w{animation:none}}.w{animation:w 4s linear infinite}@keyframes w{to{transform:translateX(-150px)}}</style>
+<rect width="900" height="200" rx="14" fill="#101b2d"/>
+<text x="450" y="70" text-anchor="middle" style="font-size:46px;font-weight:700">PredictOps</text>
+<text x="450" y="103" text-anchor="middle" style="font-size:18px;fill:#9fb0c3">From sensor readings to machine failure predictions</text>
+<path class="w" d="M0 150 L0 150 L60 150 L75 132 L90 168 L105 150 L150 150 L210 150 L225 132 L240 168 L255 150 L300 150 L360 150 L375 132 L390 168 L405 150 L450 150 L510 150 L525 132 L540 168 L555 150 L600 150 L660 150 L675 132 L690 168 L705 150 L750 150 L810 150 L825 132 L840 168 L855 150 L900 150 L960 150 L975 132 L990 168 L1005 150 L1050 150 L1110 150 L1125 132 L1140 168 L1155 150" fill="none" stroke="#3ddbd9" stroke-width="2.5"/>
+</svg>
